@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center;">
+    <h1>Quizzes</h1>
+    <a href="{{ url_for('admin.create_quiz') }}" class="btn btn-primary">Create New Quiz</a>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for quiz in quizzes %}
+            <tr>
+                <td>{{ quiz.title }}</td>
+                <td>{{ quiz.description }}</td>
+                <td>
+                    <a href="{{ url_for('admin.quiz_questions', quiz_id=quiz.id) }}" class="btn btn-primary"
+                        style="padding: 0.4rem 0.8rem; font-size: 0.9rem;">Questions</a>
+                    <a href="{{ url_for('admin.edit_quiz', id=quiz.id) }}" class="btn"
+                        style="padding: 0.4rem 0.8rem; font-size: 0.9rem; background: #ddd;">Edit</a>
+                    <a href="{{ url_for('admin.delete_quiz', id=quiz.id) }}" class="btn btn-danger"
+                        style="padding: 0.4rem 0.8rem; font-size: 0.9rem;"
+                        onclick="return confirm('Are you sure?')">Delete</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

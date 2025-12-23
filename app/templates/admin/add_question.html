@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Add Question to {{ quiz.title }}</h1>
+<div class="card">
+    <form method="post" id="questionForm">
+        <div class="form-group">
+            <label>Question Text</label>
+            <input type="text" name="text" class="form-control" required>
+        </div>
+        <div class="form-group">
+            <label>Points</label>
+            <input type="number" name="points" class="form-control" value="1" min="1" required>
+        </div>
+        <div class="form-group">
+            <label>Type</label>
+            <select name="question_type" id="questionType" class="form-control" onchange="toggleOptions()">
+                <option value="mcq">Multiple Choice</option>
+                <option value="true_false">True/False</option>
+                <option value="short_answer">Short Answer</option>
+            </select>
+        </div>
+
+        <div id="mcqOptions">
+            <h3>Options</h3>
+            <div id="optionsList">
+                <div class="form-group" style="display: flex; gap: 1rem; align-items: center;">
+                    <input type="radio" name="correct_option" value="0" required>
+                    <input type="text" name="option_text" class="form-control" placeholder="Option 1" required>
+                </div>
+                <div class="form-group" style="display: flex; gap: 1rem; align-items: center;">
+                    <input type="radio" name="correct_option" value="1">
+                    <input type="text" name="option_text" class="form-control" placeholder="Option 2" required>
+                </div>
+            </div>
+            <button type="button" class="btn" onclick="addOption()">Add Option</button>
+        </div>
+
+        <div id="tfOptions" style="display: none;">
+            <h3>Correct Answer</h3>
+            <div class="form-group">
+                <label><input type="radio" name="correct_tf" value="True"> True</label>
+                <label><input type="radio" name="correct_tf" value="False"> False</label>
+            </div>
+        </div>
+
+        <div id="shortAnswerOptions" style="display: none;">
+            <div class="form-group">
+                <label>Correct Answer</label>
+                <input type="text" name="correct_answer_text" class="form-control">
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Add Question</button>
+    </form>
+</div>
+
+<script>
+    function toggleOptions() {
+        const type = document.getElementById('questionType').value;
+        const mcq = document.getElementById('mcqOptions');
+        const tf = document.getElementById('tfOptions');
+        const sa = document.getElementById('shortAnswerOptions');
+
+        mcq.style.display = type === 'mcq' ? 'block' : 'none';
+        tf.style.display = type === 'true_false' ? 'block' : 'none';
+        sa.style.display = type === 'short_answer' ? 'block' : 'none';
+
+        // Toggle required attributes to prevent blocking submission
+        toggleRequired(mcq, type === 'mcq');
+        toggleRequired(tf, type === 'true_false');
+        toggleRequired(sa, type === 'short_answer');
+    }
+
+    function toggleRequired(container, isRequired) {
+        const inputs = container.querySelectorAll('input, select, textarea');
+        inputs.forEach(input => {
+            if (isRequired) {
+                input.setAttribute('required', 'required');
+            } else {
+                input.removeAttribute('required');
+            }
+        });
+    }
+
+    function addOption() {
+        const list = document.getElementById('optionsList');
+        const count = list.children.length;
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        div.style.display = 'flex';
+        div.style.gap = '1rem';
+        div.style.alignItems = 'center';
+        div.innerHTML = `
+        <input type="radio" name="correct_option" value="${count}">
+        <input type="text" name="option_text" class="form-control" placeholder="Option ${count + 1}" required>
+    `;
+        list.appendChild(div);
+    }
+</script>
+{% endblock %}

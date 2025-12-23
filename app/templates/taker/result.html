@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card" style="text-align: center;">
+    <h1>Quiz Results</h1>
+    <div style="font-size: 4rem; color: var(--primary-color); font-weight: bold;">
+        {{ "%.0f"|format(result.percentage) }}%
+    </div>
+    <h3>Score: {{ result.score }} / {{ result.total_points }}</h3>
+    <a href="{{ url_for('taker.dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+
+<div class="card" style="margin-top: 2rem;">
+    <h3>Review</h3>
+    {% for detail in details %}
+    <div style="border-bottom: 1px solid #eee; padding: 1rem 0;">
+        <p style="font-weight: bold;">{{ detail.question }}</p>
+        <p>Your Answer: <span style="color: {{ 'green' if detail.correct else 'red' }}">{{ detail.user_answer }}</span>
+        </p>
+        {% if not detail.correct %}
+        <p style="color: #666; font-size: 0.9rem;">(Incorrect)</p>
+        {% endif %}
+        <p style="font-size: 0.9rem; color: #888;">Points: {{ detail.points }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

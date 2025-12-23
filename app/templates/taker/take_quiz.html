@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>{{ quiz.title }}</h2>
+        <span>Question {{ progress.current_question_index + 1 }} of {{ total }}</span>
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" style="width: {{ (progress.current_question_index / total) * 100 }}%"></div>
+    </div>
+
+    <form method="post">
+        <input type="hidden" name="question_id" value="{{ question.id }}">
+
+        <h3>{{ question.text }}</h3>
+
+        <div style="margin: 2rem 0;">
+            {% if question.question_type == 'mcq' %}
+            {% for option in question.options %}
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
+                    <input type="radio" name="answer" value="{{ option.text }}" required>
+                    {{ option.text }}
+                </label>
+            </div>
+            {% endfor %}
+            {% elif question.question_type == 'true_false' %}
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
+                    <input type="radio" name="answer" value="True" required> True
+                </label>
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
+                    <input type="radio" name="answer" value="False" required> False
+                </label>
+            </div>
+            {% elif question.question_type == 'short_answer' %}
+            <div class="form-group">
+                <input type="text" name="answer" class="form-control" placeholder="Type your answer here" required>
+            </div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            {% if progress.current_question_index + 1 == total %}
+            Finish Quiz
+            {% else %}
+            Next Question
+            {% endif %}
+        </button>
+    </form>
+</div>
+{% endblock %}
