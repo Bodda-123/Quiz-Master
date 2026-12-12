@@ -3,6 +3,8 @@ from flask_login import login_required, current_user
 from app import db
 from app.models import User, Quiz, Question, Option, Result
 from functools import wraps
+from email_validator import validate_email, EmailNotValidError
+from app.models import QuizProgress
 import csv
 import io
 from reportlab.pdfgen import canvas
@@ -37,8 +39,11 @@ def quizzes():
 @admin_required
 def create_quiz():
     if request.method == 'POST':
-        title = request.form.get('title')
-        description = request.form.get('description')
+        title = (request.form.get('title') or '').strip()
+        description = (request.form.get('description') or '').strip()
+        if not title or len(title) > 128 or len(description) > 256:
+            flash('Enter a title of up to 128 characters and description of up to 256.')
+            return render_template('admin/create_quiz.html')
         quiz = Quiz(title=title, description=description)
         db.session.add(quiz)
         db.session.commit()
@@ -52,14 +57,19 @@ def create_quiz():
 def edit_quiz(id):
     quiz = Quiz.query.get_or_404(id)
     if request.method == 'POST':
-        quiz.title = request.form.get('title')
-        quiz.description = request.form.get('description')
+        title = (request.form.get('title') or '').strip()
+        description = (request.form.get('description') or '').strip()
+        if not title or len(title) > 128 or len(description) > 256:
+            flash('Invalid quiz title or description.')
+            return render_template('admin/edit_quiz.html', quiz=quiz)
+        quiz.title = title
+        quiz.description = description
         db.session.commit()
         flash('Quiz updated successfully.')
         return redirect(url_for('admin.quizzes'))
     return render_template('admin/edit_quiz.html', quiz=quiz)
 
-@bp.route('/quiz/<int:id>/delete')
+@bp.route('/quiz/<int:id>/delete', methods=['POST'])
 @login_required
 @admin_required
 def delete_quiz(id):
@@ -83,18 +93,35 @@ def quiz_questions(quiz_id):
 def add_question(quiz_id):
     quiz = Quiz.query.get_or_404(quiz_id)
     if request.method == 'POST':
-        text = request.form.get('text')
+        if QuizProgress.query.filter_by(quiz_id=quiz.id, completed=False).first():
+            flash('Cannot change questions while a quiz attempt is in progress.')
+            return redirect(url_for('admin.quiz_questions', quiz_id=quiz.id))
+        text = (request.form.get('text') or '').strip()
         q_type = request.form.get('question_type')
-        points = int(request.form.get('points'))
+        points = request.form.get('points', type=int)
+        options = [v.strip() for v in request.form.getlist('option_text')]
+        correct_idx = request.form.get('correct_option', type=int)
+        correct_val = request.form.get('correct_tf')
+        correct_text = (request.form.get('correct_answer_text') or '').strip()
+        valid = bool(text) and len(text) <= 512 and points is not None and 1 <= points <= 1000
+        if q_type == 'mcq':
+            valid = valid and 2 <= len(options) <= 20 and all(0 < len(v) <= 256 for v in options) and len(set(options)) == len(options) and correct_idx is not None and 0 <= correct_idx < len(options)
+        elif q_type == 'true_false':
+            valid = valid and correct_val in ('True', 'False')
+        elif q_type == 'short_answer':
+            valid = valid and 0 < len(correct_text) <= 512
+        else:
+            valid = False
+        if not valid:
+            flash('Invalid question, answer options, or points.')
+            return render_template('admin/add_question.html', quiz=quiz)
         
         question = Question(quiz_id=quiz.id, text=text, question_type=q_type, points=points)
         db.session.add(question)
-        db.session.commit()
+        db.session.flush()
         
         # Handle options based on type
         if q_type == 'mcq':
-            options = request.form.getlist('option_text')
-            correct_idx = int(request.form.get('correct_option'))
             for idx, opt_text in enumerate(options):
                 is_correct = (idx == correct_idx)
                 option = Option(question_id=question.id, text=opt_text, is_correct=is_correct)
@@ -104,19 +131,22 @@ def add_question(quiz_id):
             db.session.add(Option(question_id=question.id, text='True', is_correct=(correct_val == 'True')))
             db.session.add(Option(question_id=question.id, text='False', is_correct=(correct_val == 'False')))
         elif q_type == 'short_answer':
-            question.correct_answer = request.form.get('correct_answer_text')
+            question.correct_answer = correct_text
             
         db.session.commit()
         flash('Question added successfully.')
         return redirect(url_for('admin.quiz_questions', quiz_id=quiz.id))
     return render_template('admin/add_question.html', quiz=quiz)
 
-@bp.route('/question/<int:id>/delete')
+@bp.route('/question/<int:id>/delete', methods=['POST'])
 @login_required
 @admin_required
 def delete_question(id):
     question = Question.query.get_or_404(id)
     quiz_id = question.quiz_id
+    if QuizProgress.query.filter_by(quiz_id=quiz_id, completed=False).first():
+        flash('Cannot delete questions while a quiz attempt is in progress.')
+        return redirect(url_for('admin.quiz_questions', quiz_id=quiz_id))
     db.session.delete(question)
     db.session.commit()
     flash('Question deleted successfully.')
@@ -135,9 +165,17 @@ def users():
 @admin_required
 def create_user():
     if request.method == 'POST':
-        username = request.form.get('username')
-        email = request.form.get('email')
-        password = request.form.get('password')
+        username = (request.form.get('username') or '').strip()
+        email = (request.form.get('email') or '').strip()
+        password = request.form.get('password') or ''
+        if not 3 <= len(username) <= 64 or not 8 <= len(password) <= 128 or len(email) > 120:
+            flash('Invalid username, email, or password length.')
+            return render_template('admin/create_user.html')
+        try:
+            email = validate_email(email, check_deliverability=False).normalized
+        except EmailNotValidError:
+            flash('Invalid email address.')
+            return render_template('admin/create_user.html')
         
         if User.query.filter_by(username=username).first() or User.query.filter_by(email=email).first():
             flash('User already exists.')
@@ -151,7 +189,7 @@ def create_user():
         return redirect(url_for('admin.users'))
     return render_template('admin/create_user.html')
 
-@bp.route('/user/<int:id>/delete')
+@bp.route('/user/<int:id>/delete', methods=['POST'])
 @login_required
 @admin_required
 def delete_user(id):
@@ -188,14 +226,24 @@ def promote_user(id):
 @login_required
 @admin_required
 def reports():
-    results = Result.query.all()
-    return render_template('admin/reports.html', results=results)
+    user_id = request.args.get('user_id', type=int)
+    quiz_id = request.args.get('quiz_id', type=int)
+    results = filtered_results(user_id, quiz_id)
+    return render_template('admin/reports.html', results=results, users=User.query.filter_by(role='taker').all(), quizzes=Quiz.query.all(), user_id=user_id, quiz_id=quiz_id)
+
+def filtered_results(user_id, quiz_id):
+    query = Result.query
+    if user_id is not None:
+        query = query.filter_by(user_id=user_id)
+    if quiz_id is not None:
+        query = query.filter_by(quiz_id=quiz_id)
+    return query.order_by(Result.completed_at.desc()).all()
 
 @bp.route('/reports/export/<fmt>')
 @login_required
 @admin_required
 def export_reports(fmt):
-    results = Result.query.all()
+    results = filtered_results(request.args.get('user_id', type=int), request.args.get('quiz_id', type=int))
     if fmt == 'csv':
         output = io.StringIO()
         writer = csv.writer(output)

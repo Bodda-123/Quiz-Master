@@ -25,9 +25,7 @@
                         style="padding: 0.4rem 0.8rem; font-size: 0.9rem;">Questions</a>
                     <a href="{{ url_for('admin.edit_quiz', id=quiz.id) }}" class="btn"
                         style="padding: 0.4rem 0.8rem; font-size: 0.9rem; background: #ddd;">Edit</a>
-                    <a href="{{ url_for('admin.delete_quiz', id=quiz.id) }}" class="btn btn-danger"
-                        style="padding: 0.4rem 0.8rem; font-size: 0.9rem;"
-                        onclick="return confirm('Are you sure?')">Delete</a>
+                    <form action="{{ url_for('admin.delete_quiz', id=quiz.id) }}" method="post" class="inline-form" onsubmit="return confirm('Are you sure?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-danger">Delete</button></form>
                 </td>
             </tr>
             {% endfor %}

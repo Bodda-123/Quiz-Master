@@ -7,7 +7,7 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(64), index=True, unique=True)
     email = db.Column(db.String(120), index=True, unique=True)
-    password_hash = db.Column(db.String(128))
+    password_hash = db.Column(db.String(255))
     role = db.Column(db.String(20), default='taker') # 'admin' or 'taker'
     
     quiz_progress = db.relationship('QuizProgress', backref='user', lazy='dynamic', cascade="all, delete-orphan")
@@ -33,6 +33,7 @@ class Quiz(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     questions = db.relationship('Question', backref='quiz', lazy='dynamic', cascade="all, delete-orphan")
     results = db.relationship('Result', backref='quiz', lazy='dynamic', cascade="all, delete-orphan")
+    progress_entries = db.relationship('QuizProgress', backref='quiz', lazy='dynamic', cascade="all, delete-orphan")
 
 class Question(db.Model):
     id = db.Column(db.Integer, primary_key=True)

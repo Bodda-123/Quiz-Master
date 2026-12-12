@@ -125,3 +125,16 @@ th, td {
     background-color: #fee;
     color: var(--danger-color);
 }
+
+* { box-sizing: border-box; }
+.inline-form { display: inline-block; margin: .25rem; }
+.card { overflow-x: auto; }
+.nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.nav-links a { margin-left: 0; }
+@media (max-width: 640px) {
+    .navbar { flex-direction: column; align-items: flex-start; padding: 1rem; gap: .75rem; }
+    .card { padding: 1rem; }
+    .container { margin: 1rem auto; }
+    th, td { padding: .5rem; }
+    .btn { padding: .6rem .8rem; }
+}

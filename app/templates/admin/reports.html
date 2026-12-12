@@ -4,12 +4,19 @@
 <div style="display: flex; justify-content: space-between; align-items: center;">
     <h1>Reports</h1>
     <div>
-        <a href="{{ url_for('admin.export_reports', fmt='csv') }}" class="btn btn-success">Export CSV</a>
+        <a href="{{ url_for('admin.export_reports', fmt='csv', user_id=user_id, quiz_id=quiz_id) }}" class="btn btn-success">Export CSV</a>
         <!-- PDF export link would go here -->
     </div>
 </div>
 
 <div class="card">
+    <form method="get">
+        <label for="user_id">Taker</label>
+        <select id="user_id" name="user_id" class="form-control"><option value="">All takers</option>{% for user in users %}<option value="{{ user.id }}" {% if user.id == user_id %}selected{% endif %}>{{ user.username }}</option>{% endfor %}</select>
+        <label for="quiz_id">Quiz</label>
+        <select id="quiz_id" name="quiz_id" class="form-control"><option value="">All quizzes</option>{% for quiz in quizzes %}<option value="{{ quiz.id }}" {% if quiz.id == quiz_id %}selected{% endif %}>{{ quiz.title }}</option>{% endfor %}</select>
+        <button class="btn btn-primary" type="submit">Filter</button>
+    </form>
     <table>
         <thead>
             <tr>

@@ -19,7 +19,10 @@
                 {% else %}
                     <a href="{{ url_for('taker.dashboard') }}">Dashboard</a>
                 {% endif %}
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn" type="submit">Logout</button>
+                </form>
             {% else %}
                 <a href="{{ url_for('auth.login') }}">Login</a>
                 <a href="{{ url_for('auth.register') }}">Sign Up</a>
