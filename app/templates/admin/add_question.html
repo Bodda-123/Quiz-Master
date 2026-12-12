@@ -4,6 +4,7 @@
 <h1>Add Question to {{ quiz.title }}</h1>
 <div class="card">
     <form method="post" id="questionForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label>Question Text</label>
             <input type="text" name="text" class="form-control" required>
