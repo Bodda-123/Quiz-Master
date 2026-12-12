@@ -23,9 +23,7 @@
                 <td>{{ user.email }}</td>
                 <td>{{ user.role }}</td>
                 <td>
-                    <a href="{{ url_for('admin.delete_user', id=user.id) }}" class="btn btn-danger"
-                        style="padding: 0.4rem 0.8rem; font-size: 0.9rem;"
-                        onclick="return confirm('Are you sure? This will delete all their results too.')">Delete</a>
+                    <form action="{{ url_for('admin.delete_user', id=user.id) }}" method="post" class="inline-form" onsubmit="return confirm('Are you sure?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-danger">Delete</button></form>
 
                     {% if user.role == 'taker' %}
                     <form action="{{ url_for('admin.promote_user', id=user.id) }}" method="POST"
