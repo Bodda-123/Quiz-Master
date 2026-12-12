@@ -226,14 +226,24 @@ def promote_user(id):
 @login_required
 @admin_required
 def reports():
-    results = Result.query.all()
-    return render_template('admin/reports.html', results=results)
+    user_id = request.args.get('user_id', type=int)
+    quiz_id = request.args.get('quiz_id', type=int)
+    results = filtered_results(user_id, quiz_id)
+    return render_template('admin/reports.html', results=results, users=User.query.filter_by(role='taker').all(), quizzes=Quiz.query.all(), user_id=user_id, quiz_id=quiz_id)
+
+def filtered_results(user_id, quiz_id):
+    query = Result.query
+    if user_id is not None:
+        query = query.filter_by(user_id=user_id)
+    if quiz_id is not None:
+        query = query.filter_by(quiz_id=quiz_id)
+    return query.order_by(Result.completed_at.desc()).all()
 
 @bp.route('/reports/export/<fmt>')
 @login_required
 @admin_required
 def export_reports(fmt):
-    results = Result.query.all()
+    results = filtered_results(request.args.get('user_id', type=int), request.args.get('quiz_id', type=int))
     if fmt == 'csv':
         output = io.StringIO()
         writer = csv.writer(output)
